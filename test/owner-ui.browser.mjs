@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { startOwnerReview } from './owner-review-server.mjs';
+const review = await startOwnerReview(4183);
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome', headless: true });
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+const errors = []; page.on('pageerror', error => errors.push(error.message));
+try {
+  await page.goto(review.origin);
+  const bar = page.getByRole('complementary', { name: 'Website owner tools' });
+  await bar.waitFor();
+  await page.getByRole('button', { name: 'Studio assistant, 2 new', exact: true }).waitFor();
+  assert.equal(await bar.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(25, 26, 36)');
+  assert.equal(await page.locator('body').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(244, 242, 235)');
+  assert.equal(await page.getByRole('button', { name: 'Download Metrics app', exact: true }).count(), 1);
+  await page.screenshot({ animations: 'disabled', path: '.test-output/owner-desktop.png' });
+  await page.getByRole('button', { name: 'Download Metrics app', exact: true }).click();
+  const qr = page.getByRole('dialog', { name: 'Get agent alerts on your phone' });
+  await qr.waitFor();
+  const tabs = qr.getByRole('tab');
+  for (const tab of await tabs.all()) {
+    await tab.click();
+    assert.equal(await tab.getAttribute('aria-selected'), 'true');
+    await qr.getByRole('img', { name: /QR code for the Cloudgate Metrics app/ }).waitFor();
+    assert.match(await qr.getByRole('link', { name: /^Open / }).getAttribute('href'), /^https:\/\//);
+  }
+  await page.screenshot({ animations: 'disabled', path: '.test-output/owner-qr.png' });
+  await page.keyboard.press('Escape'); await qr.waitFor({ state: 'hidden' });
+  assert.equal(await page.getByRole('button', { name: 'Download Metrics app' }).evaluate(node => node === document.activeElement), true);
+  await page.getByRole('button', { name: 'Studio assistant, 2 new', exact: true }).click();
+  const chat = page.getByRole('dialog', { name: 'Chat with Studio assistant' });
+  await chat.getByText('Your studio is looking good.', { exact: true }).waitFor();
+  await chat.getByRole('textbox', { name: 'Message', exact: true }).fill('Please review the homepage');
+  await chat.getByRole('button', { name: 'Send', exact: true }).click();
+  await chat.getByText('Please review the homepage', { exact: true }).waitFor();
+  assert.equal(await chat.locator('.cg-chat-msg--user .cg-chat-bubble').evaluate(node => getComputedStyle(node).color), 'rgb(255, 255, 255)');
+  await page.screenshot({ animations: 'disabled', path: '.test-output/owner-chat.png' });
+  await chat.getByRole('button', { name: 'What Studio assistant watches' }).click();
+  await chat.getByText('Studio assistant is not watching anything yet', { exact: true }).waitFor();
+  await chat.getByRole('button', { name: 'Close chat' }).click(); await chat.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Build with AI', exact: true }).click();
+  await page.frameLocator('iframe').getByRole('heading', { name: 'Builder review' }).waitFor();
+  await page.frameLocator('iframe').getByPlaceholder('A draft kept when minimized').fill('Keep this draft');
+  const builder = page.getByRole('dialog', { name: 'Developer workspace', exact: true });
+  await builder.getByRole('button', { name: 'Minimize developer workspace' }).click(); await builder.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Build with AI', exact: true }).click();
+  assert.equal(await page.frameLocator('iframe').getByPlaceholder('A draft kept when minimized').inputValue(), 'Keep this draft');
+  assert.equal(await page.evaluate(() => ownerReview.calls.filter(call => call.type === 'builder').length), 1);
+  assert.equal(await page.evaluate(() => ownerReview.calls.find(call => call.type === 'builder').sdkPackage), '@cloudgatedevs/cloudgate-app');
+  await page.evaluate(() => window.postMessage({ source: 'cloudgate-developer', type: 'ended' }, location.origin));
+  assert.equal(await builder.isVisible(), true);
+  await builder.getByRole('button', { name: 'Minimize developer workspace' }).click();
+  await page.getByRole('button', { name: 'My account: Alex Morgan' }).click();
+  await page.getByRole('menuitem', { name: 'Cloudgate connection' }).click();
+  await page.getByText('Connected as Alex Morgan.', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `No overflow at ${width}px`);
+    for (const control of await bar.locator('button:visible').all()) { const box = await control.boundingBox(); assert.ok(box && box.x >= 0 && box.x + box.width <= width); }
+    await page.getByRole('button', { name: 'Download Metrics app', exact: true }).click();
+    await qr.waitFor(); const box = await qr.boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= width);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Studio assistant, 2 new', exact: true }).click(); await chat.waitFor();
+    const chatBox = await chat.boundingBox(); assert.ok(chatBox.x >= 0 && chatBox.x + chatBox.width <= width);
+    await page.screenshot({ animations: 'disabled', path: `.test-output/owner-mobile-${width}.png` });
+    await chat.getByRole('button', { name: 'Close chat' }).click(); await chat.waitFor({ state: 'hidden' });
+  }
+  await page.evaluate(() => ownerReview.notify());
+  await page.getByRole('button', { name: 'Studio assistant, 3 new', exact: true }).waitFor();
+  await page.evaluate(() => ownerReview.setRole('agents')); await page.getByRole('button', { name: 'Build with AI', exact: true }).waitFor({ state: 'hidden' });
+  assert.equal(await page.getByRole('button', { name: 'Download Metrics app' }).isVisible(), true);
+  await page.evaluate(() => ownerReview.setRole('customer')); await bar.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#cloudgate-owner-surfaces').count(), 0);
+  const calls = await page.evaluate(() => ownerReview.calls.length);
+  await page.evaluate(() => ownerReview.setRole('visitor'));
+  assert.equal(await page.evaluate(() => ownerReview.calls.length), calls);
+  assert.deepEqual(errors, []);
+  console.log('PASS shared owner dock: agent icons/chat/watches, store QR tabs, account menu, builder minimize/resume, SDK identity, trusted messages, desktop/mobile, revoked permissions and no public tools.');
+} finally { await browser.close(); await review.close(); }

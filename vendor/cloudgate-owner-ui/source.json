@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/cloudgatedevs/client-react",
+  "commit": "5adec7ae08dbc8d267f8c1a07cd5e063bad84999",
+  "files": {
+    "react/agents/AgentAvatar.jsx": "4081673e162e686bf0df8beed44dc6b364922fea1d36f113fbb1f4583cf93888",
+    "react/agents/AgentChatBubble.jsx": "ba1bc981218f340482bfe2eb0b5110f63ffe8c73f819341f5bb58a27e00af91f",
+    "react/agents/AgentDock.jsx": "1a964ad2ea69cf63adf7fdf14da1ff8fb3dfc5f6475c258e3aa0c5ddbe7b953d",
+    "react/agents/AgentsProvider.jsx": "fd65dc56a4604429673fec3381090a5ddc3943c30a2450ce6bf442db5a0fba88",
+    "react/agents/AgentWatch.jsx": "6a0079acd129ee4b72c38273b2a3d0ad0fe341af62ae935c4839acc602278947",
+    "react/agents/AgentWatchDialog.jsx": "5df4018424086b82050f0a5044a0520739f4899696b0da7c91c84db1f107e8ab",
+    "react/agents/MetricsApp.jsx": "a6e9021d7429d04d7ce195b981261d3798fdd3e1bda6502081915b84d1578944",
+    "react/agents/metricsAppStores.js": "62c7f4f1639fd5e519cdf49aad5ab8f9d272d42944d8d09a32ffb0e6a5750701",
+    "react/agents/storeLogos.js": "845f2a0ee8ef3221a7a1801cc366a18b2b98236934aacb4bb8e3a8fc2f1f8a59",
+    "react/agents/markdown.jsx": "fd5156924d8129b87777c4f5bfd8b6548a5116ebeab9df0b7c60767f58d22eb6",
+    "react/components/DeveloperDock.jsx": "ab8418ff8b9028fa9f0a1d40c7004ec8f2f2c9b9c1c5c8bebff2bdcf360cea7c",
+    "react/integrations/DeveloperDock.css": "582366277ddad1467deea368bf529006213be05cf86dc4907a52831db0429b3b",
+    "react/integrations/agents.css": "7f04a4c2c4493d70ffb542340bcad9129fcf9172fa0f851b92565297a20fc77a",
+    "LICENSE": "6411f1db169a456473c79252db07e6429f3d3b8f70e00a89ae8ac5c86abda919"
+  }
+}

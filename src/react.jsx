@@ -1,46 +1,10 @@
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { hasBackofficePermission, BACKOFFICE_PERMISSIONS as P } from '../vendor/cloudgate-platform/backoffice-permissions.js';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { useCloudgateApp } from './context.jsx';
+export { CloudgateAppProvider, useCloudgateApp } from './context.jsx';
+import { BACKOFFICE_PERMISSIONS as P } from '../vendor/cloudgate-platform/backoffice-permissions.js';
 
-const Context = createContext(null);
 const ControlPanel = lazy(() => import('./ControlPanel.jsx'));
-
-/** Session integration only. This provider installs no router, theme or navigation. */
-export function CloudgateAppProvider({ client, enabled = true, children }) {
-  const [state, setState] = useState({ profile: null, loading: enabled, error: null });
-  const generation = useRef(0);
-  const refresh = useCallback(async () => {
-    const current = ++generation.current;
-    if (!enabled) { setState({ profile: null, loading: false, error: null }); return; }
-    try {
-      const profile = client.auth.isAuthenticated() ? await client.profile.get() : null;
-      if (current === generation.current) setState({ profile, loading: false, error: null });
-    } catch (error) {
-      if (current === generation.current) setState({ profile: null, loading: false, error });
-    }
-  }, [client, enabled]);
-  useEffect(() => {
-    let active = true;
-    setState({ profile: null, loading: enabled, error: null });
-    if (!enabled) return undefined;
-    const unsubscribe = client.auth.subscribe(() => { if (active) void refresh(); });
-    client.initialize().then(() => { if (active) void refresh(); }, error => {
-      if (active) setState({ profile: null, loading: false, error });
-    });
-    return () => { active = false; generation.current++; unsubscribe(); };
-  }, [client, enabled, refresh]);
-  const value = useMemo(() => ({ client, enabled, ...state, refresh,
-    can: permission => hasBackofficePermission(state.profile, permission),
-    signIn: () => client.login(window.location.href),
-    signOut: async () => { await client.auth.logout({ redirectToLogin: false }); await refresh(); },
-  }), [client, enabled, state, refresh]);
-  return <Context.Provider value={value}>{children}</Context.Provider>;
-}
-
-export function useCloudgateApp() {
-  const value = useContext(Context);
-  if (!value) throw new Error('Wrap app integration in CloudgateAppProvider.');
-  return value;
-}
+const OwnerRuntime = lazy(() => import('./owner/OwnerRuntime.jsx'));
 
 /** Optional owner controls. No requests or tool panels mount without the relevant grant. */
 export function CloudgateTools({ developer = true, agents = true, className = '', label = 'Build with AI' }) {
@@ -78,14 +42,10 @@ export function CloudgateOwnerAccess({ returnPath = '/' }) {
   </main>;
 }
 
-/** Owner-only bottom bar on the public website. Ordinary visitors see no bar. */
+/** Complete owner tools, isolated from the public app's styles and routing. */
 export function CloudgateOwnerBar() {
   const app = useCloudgateApp();
-  const [error, setError] = useState('');
   const allowed = app.enabled && app.profile && (app.can(P.DeveloperAccess) || app.can(P.AgentsAccess));
   if (!allowed || import.meta.env?.VITE_CLOUDGATE_BUILD_PREVIEW === 'true') return null;
-  return <><div className="cg-app-owner-space" aria-hidden="true" /><aside className="cg-app-owner-bar" aria-label="Website owner tools">
-    <span>Owner mode</span><CloudgateTools /><span className="cg-app-owner-name">{app.profile.name || app.profile.email}</span>
-    {error && <span role="alert">{error}</span>}<button type="button" onClick={() => app.signOut().catch(e => setError(e.message))}>Sign out</button>
-  </aside></>;
+  return <Suspense fallback={null}><OwnerRuntime key={app.profile.id} /></Suspense>;
 }

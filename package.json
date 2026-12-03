@@ -1,6 +1,6 @@
 {
   "name": "@cloudgatedevs/cloudgate-app",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Cloudgate app identity, platform APIs and optional AI building controls without a back-office layout or global theme.",
   "type": "module",
   "main": "./dist/index.js",
@@ -26,9 +26,12 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test test/*.test.mjs",
+    "test:browser": "npm run build && node test/owner-ui.browser.mjs",
+    "preview:owner": "npm run build && node test/owner-review-server.mjs --serve",
     "typecheck": "tsc --noEmit --module NodeNext --moduleResolution NodeNext --target es2022 react.d.ts dist/index.d.ts",
     "prepack": "npm run build",
-    "sync:platform": "node scripts/sync-platform.mjs"
+    "sync:platform": "node scripts/sync-platform.mjs",
+    "sync:owner-ui": "node scripts/owner-ui.mjs"
   },
   "dependencies": {
     "@cloudgatedevs/cloudgate-client": "^0.8.0"
@@ -61,6 +64,9 @@
     "@types/react-dom": "18.3.1",
     "esbuild": "0.21.5",
     "jsdom": "30.1.1",
+    "lucide-react": "1.47.0",
+    "playwright": "1.65.2",
+    "postcss": "8.5.34",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "typescript": "5.9.3"

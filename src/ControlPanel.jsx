@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { handleDeveloperAppRefresh, isDeveloperWorkspaceMessage } from '../vendor/cloudgate-platform/developer-workspace.js';
 import { version as sdkVersion, name as sdkPackage } from '../package.json';
 
-function AccountLink({ app, onLinked }) {
+export function AccountLink({ app, onLinked }) {
   const { client, profile } = app;
   const key = `cloudgate-app-link:${client.config.apiUrl}:${client.auth.tenancyName}:${profile.id}`;
   const [link, setLink] = useState(null), [pending, setPending] = useState(null), [error, setError] = useState('');
